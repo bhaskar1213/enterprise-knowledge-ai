@@ -1,0 +1,16 @@
+# One-click deploy on Render (https://render.com): "New > Blueprint" and point it at your Git repo.
+services:
+  - type: web
+    name: aegis-knowledge
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Neon Postgres connection string. Not stored in Git: Render asks for it when you create the Blueprint.
+      - key: DATABASE_URL
+        sync: false

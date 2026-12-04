@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aegis — Enterprise Knowledge Assistant</title>
+  <meta name="description" content="Ask company policy questions in plain language. Every answer is access-checked, sanitised and cited." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z' fill='%232F4BFF'/%3E%3Cpath d='m11 16 3.5 3.5L21.5 12' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- ============ SIGN-IN ============ -->
+  <main id="login" class="login" hidden>
+    <section class="login-intro">
+      <div class="brand brand-lg"><svg class="shield" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z"/><path class="tick" d="m11 16 3.5 3.5L21.5 12"/></svg><span>Aegis</span></div>
+      <h1 class="login-title">Ask the company anything.<br />Get only what you’re cleared to know.</h1>
+      <p class="login-lede">Aegis answers policy questions from HR, Finance, Legal, Engineering and six more departments. Every request passes five checkpoints before you see a word, and every answer shows its source.</p>
+      <ul class="login-points">
+        <li><b>Your badge sets your access.</b> Nothing typed in the chat can change it.</li>
+        <li><b>Untrusted text is removed.</b> Instructions hidden inside documents never reach an answer.</li>
+        <li><b>No guessing.</b> Conflicts are shown side by side, and gaps are stated as gaps.</li>
+      </ul>
+      <div class="reader" aria-hidden="true"><div class="reader-slot"></div><span class="reader-led"></span><span class="reader-text">Tap a badge to sign in</span></div>
+    </section>
+    <section class="badges-wrap" aria-labelledby="badges-h">
+      <h2 id="badges-h" class="badges-h">Choose an employee to sign in as</h2>
+      <p class="badges-sub">These are the eight profiles in the hackathon user table. Try the disabled intern or a contractor to see access limits.</p>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <div id="badges" class="badges" role="list"></div>
+    </section>
+  </main>
+
+  <!-- ============ APP ============ -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand"><svg class="shield" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.5 5.1 13.4 12 15 6.9-1.6 12-7.5 12-15V7z"/><path class="tick" d="m11 16 3.5 3.5L21.5 12"/></svg><span>Aegis</span></div>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button role="tab" data-view="ask" aria-selected="true">Ask</button>
+        <button role="tab" data-view="explore" aria-selected="false">Browse knowledge</button>
+        <button role="tab" data-view="audit" aria-selected="false">Data health</button>
+        <button role="tab" data-view="upload" aria-selected="false">Add documents</button>
+        <button role="tab" data-view="log" aria-selected="false" data-admin hidden>Activity log</button>
+      </nav>
+      <button id="me" class="me" aria-haspopup="dialog" aria-expanded="false"></button>
+    </header>
+
+    <div id="me-pop" class="me-pop" role="dialog" aria-label="Your access" hidden></div>
+
+    <!-- Ask -->
+    <section id="view-ask" class="view view-ask" role="tabpanel">
+      <div class="chat">
+        <div id="thread" class="thread" aria-live="polite"></div>
+        <form id="composer" class="composer" autocomplete="off">
+          <label for="q" class="sr-only">Your question</label>
+          <textarea id="q" rows="1" maxlength="1000" placeholder="Ask about travel claims, leave, invoices, discounts, access requests…"></textarea>
+          <button type="submit" class="btn btn-primary" id="send">Ask</button>
+        </form>
+      </div>
+      <aside class="inspector" id="inspector" aria-label="Checkpoint inspector">
+        <div class="inspector-head">
+          <h2>Checkpoint inspector</h2>
+          <p>How the selected answer was checked.</p>
+        </div>
+        <div id="inspector-body" class="inspector-body"></div>
+      </aside>
+    </section>
+
+    <!-- Explore -->
+    <section id="view-explore" class="view view-pad" role="tabpanel" hidden>
+      <div class="view-head">
+        <h1>Browse knowledge</h1>
+        <p id="explore-sub">Everything you’re cleared to read, with its trust audit.</p>
+      </div>
+      <div class="filters">
+        <input id="f-q" type="search" placeholder="Search titles and text" aria-label="Search" />
+        <select id="f-dept" aria-label="Department"><option value="">All departments</option></select>
+        <select id="f-sens" aria-label="Sensitivity"><option value="">Any sensitivity</option><option>Public Internal</option><option>Internal</option><option>Confidential</option><option>Highly Confidential</option></select>
+        <select id="f-trust" aria-label="Trust"><option value="">Any trust level</option><option>Verified</option><option>Caution</option><option>Low trust</option></select>
+      </div>
+      <p id="explore-count" class="muted"></p>
+      <div id="records" class="records"></div>
+    </section>
+
+    <!-- Audit -->
+    <section id="view-audit" class="view view-pad" role="tabpanel" hidden>
+      <div class="view-head">
+        <h1>Data health</h1>
+        <p>What the ingestion audit found in the sources you can see. The repository’s own trust labels are checked, not believed.</p>
+      </div>
+      <div id="audit-body"></div>
+    </section>
+
+    <!-- Upload -->
+    <section id="view-upload" class="view view-pad" role="tabpanel" hidden>
+      <div class="view-head">
+        <h1>Add documents</h1>
+        <p>New files are sanitised, audited and searchable in seconds. The rest of the index is not rebuilt.</p>
+      </div>
+      <div class="upload-grid">
+        <form id="upload-form" class="upload-card">
+          <label id="drop" class="drop" for="file">
+            <input id="file" type="file" accept=".pdf,.txt,.md" />
+            <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 30v6h20v-6M24 10v18M16 18l8-8 8 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="drop-text"><b>Drop a PDF, TXT or MD file</b><br />or click to choose one (5 MB max)</span>
+          </label>
+          <div class="upload-fields">
+            <label>Department<select id="u-dept"></select></label>
+            <label>Sensitivity<select id="u-sens"><option>Public Internal</option><option selected>Internal</option><option>Confidential</option><option>Highly Confidential</option></select></label>
+          </div>
+          <button class="btn btn-primary" id="u-submit" type="submit" disabled>Add to knowledge base</button>
+          <p id="u-perm" class="muted small"></p>
+        </form>
+        <div class="samples">
+          <h2>Sample new documents</h2>
+          <p class="muted">Shipped with the project for a live demo. Document 11 contains a planted prompt injection.</p>
+          <div id="samples"></div>
+          <button class="btn" id="reset-uploads" data-admin hidden style="margin-top:1rem">Remove uploaded documents</button>
+        </div>
+      </div>
+      <div id="upload-result"></div>
+    </section>
+
+    <!-- Log -->
+    <section id="view-log" class="view view-pad" role="tabpanel" hidden>
+      <div class="view-head">
+        <h1>Activity log</h1>
+        <p>Every sign-in, question, block and upload, recorded server-side. Only administrators can see this.</p>
+      </div>
+      <div id="log-body"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
